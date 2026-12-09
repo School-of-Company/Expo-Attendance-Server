@@ -90,3 +90,4 @@ heap 512m/CPU 2/context cache 4로 제한했다. 최종 실행 task는 다음과
 PR 준비 시 커밋 전 `ktlintCheck build`도 같은 잠금·자원 제한 아래 실행하였다.
 292개 회귀는 통과하였고 `contextLoads()` 1개가 `DockerClientProviderStrategy`에서
 Docker 환경을 찾지 못해 실패하였다. 첫 실패 중단을 사용하였으며 전체 build 성공으로 보고하지 않는다.
+
