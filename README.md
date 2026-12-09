@@ -13,6 +13,14 @@ set -a; . ./.env; set +a
 ./gradlew bootRun             # 스키마는 Flyway가 맞춘다
 ```
 
+## 성능 지표 측정
+
+```bash
+./gradlew perfTest && perf/summary.sh   # Docker 필요. 결과: build/perf-metrics/*.json
+```
+
+`src/perfTest`의 측정 테스트가 요청당 쿼리 수 등을 재서 결과 JSON(schemaVersion 1)을 쓴다. 일반 `./gradlew test`와 `verify`에는 들어가지 않는다. CI에서는 `perf-metrics` 워크플로가 develop 대상 PR과 develop push마다 재서 아티팩트 `perf-metrics`로 올린다. 판정은 하지 않는다.
+
 ## 스캔 권한과 박람회 서비스 장애
 
 스캔·현장 집계 API는 받은 `Authorization`으로 박람회 서비스의 `admin-access` 판정을 먼저 확인한다. 헤더가 없거나 비어 있으면 401, 권한 거부는 403, 판정 서비스 장애·회로 차단은 503이며 읽기·쓰기를 진행하지 않는다. 게이트웨이는 원래 `Authorization`을 하위 서비스에 전달해야 한다.
