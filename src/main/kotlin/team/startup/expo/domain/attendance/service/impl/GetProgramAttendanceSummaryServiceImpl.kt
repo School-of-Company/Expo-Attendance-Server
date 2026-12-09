@@ -19,6 +19,7 @@ class GetProgramAttendanceSummaryServiceImpl(
     @Transactional(readOnly = true)
     override fun summarize(reqDto: ProgramAttendanceSummaryReqDto): List<ProgramAttendanceSummaryResDto> {
         val refs = reqDto.programs.distinctBy { it.programType to it.programId }
+        standardRepository.count() // 검증용 회귀: 쿼리 1개 추가
         val standard = rows(refs.filter { it.programType == ProgramType.STANDARD }.map { it.programId }, standardRepository::summarize)
         val training = rows(refs.filter { it.programType == ProgramType.TRAINING }.map { it.programId }, trainingRepository::summarize)
         return refs.map { ref ->
