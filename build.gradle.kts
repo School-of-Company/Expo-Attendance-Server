@@ -80,6 +80,24 @@ tasks.withType<Test> {
     useJUnitPlatform()
 }
 
+// 성능 지표 측정(./gradlew perfTest). 일반 test·check·build에는 들어가지 않는다
+val perfTest: SourceSet by sourceSets.creating {
+    compileClasspath += sourceSets.main.get().output + sourceSets.test.get().output
+    runtimeClasspath += sourceSets.main.get().output + sourceSets.test.get().output
+}
+configurations[perfTest.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
+configurations[perfTest.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
+
+tasks.register<Test>("perfTest") {
+    description = "성능 지표를 재고 결과 JSON을 쓴다"
+    group = "verification"
+    testClassesDirs = perfTest.output.classesDirs
+    classpath = perfTest.runtimeClasspath
+    shouldRunAfter(tasks.test)
+    // 결과 파일이 매번 새로 나와야 하므로 캐시된 결과로 건너뛰지 않는다
+    outputs.upToDateWhen { false }
+}
+
 noArg {
     annotation("jakarta.persistence.Entity")
     annotation("jakarta.persistence.MappedSuperclass")
