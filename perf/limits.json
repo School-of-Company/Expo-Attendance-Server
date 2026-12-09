@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "metricSets": {
+    "program-attendance-summary": {
+      "params": {
+        "programs": 10,
+        "programsDoubled": 20,
+        "attendeesPerProgram": 3
+      },
+      "basis": {
+        "measuredAt": "2026-12-09",
+        "runs": [48314953001],
+        "branch": "develop",
+        "event": "push"
+      },
+      "limits": {
+        "queries.perRequest": {
+          "max": 2,
+          "basis": {
+            "measured": 2,
+            "factor": 1,
+            "rounding": "none"
+          }
+        }
+      }
+    }
+  }
+}
