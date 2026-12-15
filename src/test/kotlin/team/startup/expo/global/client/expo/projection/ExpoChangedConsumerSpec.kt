@@ -81,6 +81,20 @@ class ExpoChangedConsumerSpec : BehaviorSpec() {
                 }
             }
 
+            `when`("기능 설정이 있는 메시지면") {
+                every { updater.apply(any()) } returns true
+                val features =
+                    """"features":[{"key":"QR_ADMISSION","configuredEnabled":true,"effectiveEnabled":false},""" +
+                        """{"key":"PAPER_QR","configuredEnabled":true,"effectiveEnabled":true}],"featureRevision":3,"""
+                consumer.consume(record(state().replace("\"deleting\":false,", "\"deleting\":false,$features")))
+
+                then("키별 effectiveEnabled를 읽는다(없는 예전 메시지는 null)") {
+                    verify(exactly = 1) {
+                        updater.apply(match { it.expo?.features == mapOf("QR_ADMISSION" to false, "PAPER_QR" to true) })
+                    }
+                }
+            }
+
             `when`("tombstone이면") {
                 every { updater.apply(any()) } returns true
                 consumer.consume(record(tombstone))
@@ -107,6 +121,13 @@ class ExpoChangedConsumerSpec : BehaviorSpec() {
                 "version이 0이면" to record(state(version = 0)),
                 "JSON이 아니면" to record("not-json secret-body"),
                 "값이 null이면" to record(null),
+                "effectiveEnabled가 boolean이 아니면" to
+                    record(
+                        state().replace(
+                            "\"deleting\":false,",
+                            "\"deleting\":false,\"features\":[{\"key\":\"PAPER_QR\",\"effectiveEnabled\":\"true\"}],",
+                        ),
+                    ),
                 "상태 메시지에 expo가 없으면" to record("""{"schemaVersion":1,"eventId":"e","version":1,"expoId":"$expoId","deleted":false}"""),
             ).forEach { (case, record) ->
                 `when`(case) {

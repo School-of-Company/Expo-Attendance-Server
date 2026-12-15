@@ -4,7 +4,9 @@ import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import org.springframework.http.HttpStatus
+import team.startup.expo.global.client.expo.projection.ExpoProjectionReader
 import team.startup.expo.global.exception.ExpectedException
 import team.startup.expo.support.UnitTestSupport
 import team.startup.expo.support.shouldFailFeatureDisabled
@@ -14,7 +16,7 @@ class ExpoFeaturePolicySpec :
     BehaviorSpec({
         val expoId = "expo-1"
         val expoClient = mockk<ExpoClient>()
-        val policy = ExpoFeaturePolicy(expoClient, UnitTestSupport.circuitBreaker("expo"))
+        val policy = ExpoFeaturePolicy(expoClient, UnitTestSupport.disabledExpoProjection(), UnitTestSupport.circuitBreaker("expo"))
         val unavailable = "박람회 서비스를 잠시 사용할 수 없습니다."
 
         fun item(
@@ -65,6 +67,23 @@ class ExpoFeaturePolicySpec :
             then("404는 기존 박람회 없음 404다") {
                 every { expoClient.getFeatures(expoId) } throws UnitTestSupport.feignNotFound()
                 shouldFailWith(HttpStatus.NOT_FOUND, "박람회를 찾지 못 했습니다.") { policy.require(expoId, ExpoFeature.QR_ADMISSION) }
+            }
+        }
+
+        given("프로젝션에 기능 값이 있으면") {
+            val reader = mockk<ExpoProjectionReader>()
+            val client = mockk<ExpoClient>()
+            val projected = ExpoFeaturePolicy(client, reader, UnitTestSupport.circuitBreaker("expo"))
+            every { reader.feature(expoId, "QR_ADMISSION") } returns false
+            every { reader.feature(expoId, "PAPER_QR") } returns null
+            every { client.getFeatures(expoId) } returns ExpoFeaturesResDto(listOf(item("PAPER_QR", true)))
+
+            then("박람회 서비스를 부르지 않고 그 값을 쓴다(꺼져 있으면 409)") {
+                shouldFailFeatureDisabled(ExpoFeature.QR_ADMISSION) { projected.require(expoId, ExpoFeature.QR_ADMISSION) }
+                verify(exactly = 0) { client.getFeatures(expoId) }
+            }
+            then("값이 없으면 박람회 서비스를 부른다") {
+                projected.isEnabled(expoId, ExpoFeature.PAPER_QR) shouldBe true
             }
         }
     })

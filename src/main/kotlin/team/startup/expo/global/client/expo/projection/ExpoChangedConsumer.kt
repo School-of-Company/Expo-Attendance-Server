@@ -74,6 +74,7 @@ class ExpoChangedConsumer(
                     finishedDay = text(expo, "finishedDay"),
                     deleting = expo.path("deleting").let { it.isBoolean && it.asBoolean() },
                     programChangePending = expo.path("programChangePending").let { it.isBoolean && it.asBoolean() },
+                    features = features(expo),
                 ),
             standardPrograms =
                 array(body, "standardPrograms").map {
@@ -89,6 +90,15 @@ class ExpoChangedConsumer(
                     )
                 },
         )
+    }
+
+    private fun features(expo: JsonNode): Map<String, Boolean>? {
+        if (expo.path("features").isMissingNode || expo.path("features").isNull) return null
+        return array(expo, "features").associate {
+            val enabled = it.path("effectiveEnabled")
+            require(enabled.isBoolean)
+            text(it, "key") to enabled.asBoolean()
+        }
     }
 
     private fun text(

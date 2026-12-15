@@ -36,7 +36,7 @@ class ExpoFeatureEntryPointsSpec : BehaviorSpec() {
 
     private val expoId = "0192f0c8-0000-7000-8000-000000000001"
     private val expoClient = mockk<ExpoClient>()
-    private val policy = ExpoFeaturePolicy(expoClient, UnitTestSupport.circuitBreaker("expo"))
+    private val policy = ExpoFeaturePolicy(expoClient, UnitTestSupport.disabledExpoProjection(), UnitTestSupport.circuitBreaker("expo"))
     private val accessGuard = mockk<ExpoAccessGuard>(relaxed = true)
     private val scanEntry = mockk<ScanEntryService>(relaxed = true)
     private val scanExit = mockk<ScanExitService>(relaxed = true)
