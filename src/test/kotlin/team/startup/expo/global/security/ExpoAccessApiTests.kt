@@ -48,6 +48,7 @@ import team.startup.expo.global.client.expo.ExpoFeaturePolicy
 import team.startup.expo.global.config.AdminStatsCacheProperties
 import team.startup.expo.global.exception.GlobalExceptionHandler
 import team.startup.expo.global.swagger.SwaggerProperties
+import team.startup.expo.support.UnitTestSupport
 import team.startup.expo.support.stubAllFeaturesOn
 
 @WebMvcTest(
@@ -91,7 +92,7 @@ class ExpoAccessApiTests {
         // 회로 차단기를 빈으로 두지 않아 권한 판정 회로(expoAccessCircuitBreaker)만 주입 대상으로 남긴다
         @Bean
         fun expoFeaturePolicy(expoClient: ExpoClient): ExpoFeaturePolicy =
-            ExpoFeaturePolicy(expoClient, CircuitBreaker.ofDefaults("expo-test"))
+            ExpoFeaturePolicy(expoClient, UnitTestSupport.disabledExpoProjection(), CircuitBreaker.ofDefaults("expo-test"))
     }
 
     @Autowired private lateinit var mvc: MockMvc

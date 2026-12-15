@@ -22,6 +22,8 @@ data class ExpoChangedEvent(
         val deleting: Boolean,
         /** 진행 중인 프로그램 변경이 있다. 박람회 서비스는 그동안 프로그램 조회를 409로 답한다. 필드가 없는 예전 메시지는 `false`. */
         val programChangePending: Boolean = false,
+        /** 기능 키 → `effectiveEnabled`. 필드가 없는 예전 메시지는 `null`(알 수 없음)이라 기능 검사가 박람회 서비스를 부른다. */
+        val features: Map<String, Boolean>? = null,
     )
 
     /** 일정은 KST 지역 일시 `yyyy-MM-ddTHH:mm` 문자열이다. */

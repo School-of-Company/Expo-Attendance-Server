@@ -4,6 +4,23 @@ name: perf-metrics
 on:
   pull_request:
     branches: [develop]
+    # 이 목록은 측정이 의존하는 코드 범위와 같아야 한다. 빠지면 검사가 조용히 안 돈다.
+    # 측정 테스트가 @SpringBootTest로 앱 전체를 띄우므로 src/main 전체가 범위다.
+    paths:
+      - "src/main/**"
+      - "src/test/**" # perfTest가 test 출력(IntegrationTestSupport, DB 이미지)을 클래스패스로 쓴다
+      - "src/perfTest/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle/**"
+      - "gradlew"
+      - "gradlew.bat"
+      - "gradle.properties"
+      - "perf/**"
+      - ".github/workflows/perf-metrics.yml"
+      - ".github/workflows/perf-report.yml"
+      - ".github/scripts/perf-report*"
+      - ".github/scripts/perf-result-schema.jq"
   push:
     branches: [develop]
   workflow_dispatch:
