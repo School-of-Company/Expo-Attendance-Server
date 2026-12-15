@@ -92,13 +92,16 @@ class ExpoChangedConsumer(
         )
     }
 
+    /** 기능 설정만 잘못되면 null로 두어 HTTP 확인으로 돌린다. 나머지 상태는 그대로 반영한다(Application·User와 같다). */
     private fun features(expo: JsonNode): Map<String, Boolean>? {
         if (expo.path("features").isMissingNode || expo.path("features").isNull) return null
-        return array(expo, "features").associate {
-            val enabled = it.path("effectiveEnabled")
-            require(enabled.isBoolean)
-            text(it, "key") to enabled.asBoolean()
-        }
+        return runCatching {
+            array(expo, "features").associate {
+                val enabled = it.path("effectiveEnabled")
+                require(enabled.isBoolean)
+                text(it, "key") to enabled.asBoolean()
+            }
+        }.getOrNull()
     }
 
     private fun text(

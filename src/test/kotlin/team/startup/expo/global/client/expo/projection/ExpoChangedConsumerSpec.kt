@@ -95,6 +95,24 @@ class ExpoChangedConsumerSpec : BehaviorSpec() {
                 }
             }
 
+            `when`("effectiveEnabled가 boolean이 아닌 항목이 있으면") {
+                every { updater.apply(any()) } returns true
+                val features =
+                    """"features":[{"key":"QR_ADMISSION","effectiveEnabled":false},{"key":"PAPER_QR","effectiveEnabled":"true"}],"""
+                consumer.consume(record(state().replace("\"deleting\":false,", "\"deleting\":true,$features")))
+
+                then("features만 null로 두고 나머지 상태는 반영한다") {
+                    verify(exactly = 1) {
+                        updater.apply(
+                            match {
+                                it.expo == ExpoChangedEvent.ExpoState("2030-01-01", "2030-01-02", true, false, null) &&
+                                    it.standardPrograms.isNotEmpty()
+                            },
+                        )
+                    }
+                }
+            }
+
             `when`("tombstone이면") {
                 every { updater.apply(any()) } returns true
                 consumer.consume(record(tombstone))
@@ -121,13 +139,6 @@ class ExpoChangedConsumerSpec : BehaviorSpec() {
                 "version이 0이면" to record(state(version = 0)),
                 "JSON이 아니면" to record("not-json secret-body"),
                 "값이 null이면" to record(null),
-                "effectiveEnabled가 boolean이 아니면" to
-                    record(
-                        state().replace(
-                            "\"deleting\":false,",
-                            "\"deleting\":false,\"features\":[{\"key\":\"PAPER_QR\",\"effectiveEnabled\":\"true\"}],",
-                        ),
-                    ),
                 "상태 메시지에 expo가 없으면" to record("""{"schemaVersion":1,"eventId":"e","version":1,"expoId":"$expoId","deleted":false}"""),
             ).forEach { (case, record) ->
                 `when`(case) {
