@@ -81,6 +81,38 @@ class ExpoChangedConsumerSpec : BehaviorSpec() {
                 }
             }
 
+            `when`("기능 설정이 있는 메시지면") {
+                every { updater.apply(any()) } returns true
+                val features =
+                    """"features":[{"key":"QR_ADMISSION","configuredEnabled":true,"effectiveEnabled":false},""" +
+                        """{"key":"PAPER_QR","configuredEnabled":true,"effectiveEnabled":true}],"featureRevision":3,"""
+                consumer.consume(record(state().replace("\"deleting\":false,", "\"deleting\":false,$features")))
+
+                then("키별 effectiveEnabled를 읽는다(없는 예전 메시지는 null)") {
+                    verify(exactly = 1) {
+                        updater.apply(match { it.expo?.features == mapOf("QR_ADMISSION" to false, "PAPER_QR" to true) })
+                    }
+                }
+            }
+
+            `when`("effectiveEnabled가 boolean이 아닌 항목이 있으면") {
+                every { updater.apply(any()) } returns true
+                val features =
+                    """"features":[{"key":"QR_ADMISSION","effectiveEnabled":false},{"key":"PAPER_QR","effectiveEnabled":"true"}],"""
+                consumer.consume(record(state().replace("\"deleting\":false,", "\"deleting\":true,$features")))
+
+                then("features만 null로 두고 나머지 상태는 반영한다") {
+                    verify(exactly = 1) {
+                        updater.apply(
+                            match {
+                                it.expo == ExpoChangedEvent.ExpoState("2030-01-01", "2030-01-02", true, false, null) &&
+                                    it.standardPrograms.isNotEmpty()
+                            },
+                        )
+                    }
+                }
+            }
+
             `when`("tombstone이면") {
                 every { updater.apply(any()) } returns true
                 consumer.consume(record(tombstone))

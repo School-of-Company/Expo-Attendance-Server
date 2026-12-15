@@ -23,6 +23,11 @@ class ExpoProjectionReader(
 
     fun period(expoId: String): ExpoPeriodResDto? = read("period", expoId) { repository.period(expoId) }
 
+    fun feature(
+        expoId: String,
+        key: String,
+    ): Boolean? = read("feature", expoId) { repository.feature(expoId, key) }
+
     fun standardProgram(
         expoId: String,
         programId: Long,

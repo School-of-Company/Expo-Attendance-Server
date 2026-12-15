@@ -5,6 +5,7 @@ import org.springframework.stereotype.Repository
 import team.startup.expo.global.client.expo.ExpoPeriodResDto
 import team.startup.expo.global.client.expo.PreregisterSessionResDto
 import team.startup.expo.global.client.expo.StandardProgramResDto
+import tools.jackson.databind.ObjectMapper
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 
@@ -12,6 +13,7 @@ import java.time.ZoneOffset
 @Repository
 class ExpoProjectionRepository(
     private val jdbc: JdbcTemplate,
+    private val mapper: ObjectMapper,
 ) {
     /**
      * 저장된 version보다 큰 메시지일 때만 머리 행을 덮어쓴다(같거나 작으면 아무것도 바꾸지 않는다). 반영했으면 `true`.
@@ -21,11 +23,12 @@ class ExpoProjectionRepository(
         jdbc.update(
             """
             INSERT INTO tb_expo_projection
-                (expo_id, version, event_id, deleted, deleting, program_change_pending, started_day, finished_day, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, now())
+                (expo_id, version, event_id, deleted, deleting, program_change_pending, started_day, finished_day, features, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, now())
             ON CONFLICT (expo_id) DO UPDATE SET version = EXCLUDED.version, event_id = EXCLUDED.event_id,
                 deleted = EXCLUDED.deleted, deleting = EXCLUDED.deleting, program_change_pending = EXCLUDED.program_change_pending,
-                started_day = EXCLUDED.started_day, finished_day = EXCLUDED.finished_day, updated_at = now()
+                started_day = EXCLUDED.started_day, finished_day = EXCLUDED.finished_day,
+                features = EXCLUDED.features, updated_at = now()
             WHERE tb_expo_projection.version < EXCLUDED.version
             """.trimIndent(),
             event.expoId,
@@ -36,6 +39,7 @@ class ExpoProjectionRepository(
             event.expo?.programChangePending ?: false,
             event.expo?.startedDay,
             event.expo?.finishedDay,
+            event.expo?.features?.let { mapper.writeValueAsString(it) },
         ) == 1
 
     /** 박람회의 프로그램·회차를 [event]의 목록으로 바꾼다. tombstone이면 모두 지운다. */
@@ -65,6 +69,19 @@ class ExpoProjectionRepository(
     /** 마지막으로 반영한 version. 받은 적 없으면 `null`. 운영 코드는 쓰지 않고 테스트가 반영 여부를 확인할 때만 쓴다. */
     fun version(expoId: String): Long? =
         jdbc.query("SELECT version FROM tb_expo_projection WHERE expo_id = ?", { rs, _ -> rs.getLong(1) }, expoId).singleOrNull()
+
+    /** 기능의 `effectiveEnabled`. 없거나 tombstone·삭제 중이거나 기능 값을 아직 받지 못했거나 키가 없으면 `null`. */
+    fun feature(
+        expoId: String,
+        key: String,
+    ): Boolean? =
+        jdbc
+            .query(
+                "SELECT (features ->> ?)::boolean FROM tb_expo_projection WHERE expo_id = ? AND NOT deleted AND NOT deleting",
+                { rs, _ -> rs.getObject(1) as Boolean? },
+                key,
+                expoId,
+            ).singleOrNull()
 
     /** 박람회 기간. 동기 조회처럼 삭제 중이어도 돌려준다. tombstone이거나 없으면 `null`. */
     fun period(expoId: String): ExpoPeriodResDto? =
