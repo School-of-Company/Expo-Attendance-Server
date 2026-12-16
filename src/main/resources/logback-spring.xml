@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   로그 표준(AGENTS.md "Logging"): stdout에 JSON 한 줄, 필수 키 @timestamp/level/service/module/message.
-  MDC(requestId, expoId, participantId)는 LogstashEncoder가 그대로 키로 붙인다.
+  MDC(requestId, expoId, participantId, traceId, spanId)는 LogstashEncoder가 그대로 키로 붙인다.
   local 프로필에서만 공유 로그 폴더에도 같은 JSON을 쓴다(로컬 Alloy가 파일을 tail한다). 운영은 stdout만 쓴다.
 -->
 <configuration>
