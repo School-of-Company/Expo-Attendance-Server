@@ -130,6 +130,10 @@ springdoc:
     enabled: ${swagger.enabled}
     path: /attendance/swagger-ui.html
 management:
+  tracing:
+    sampling:
+      # 기본값 0.1이면 새로 시작한 trace 대부분이 unsampled(플래그 00)로 넘어간다. exporter가 없어 span은 밖으로 나가지 않는다
+      probability: 1.0
   server:
     # 기본은 서비스 포트와 같다(배포 헬스체크 경로를 바꾸지 않는다). 공통 메트릭 규약의 분리 포트(9464)를 쓰려면 METRICS_PORT를 지정한다
     port: ${METRICS_PORT:${server.port:8080}}
